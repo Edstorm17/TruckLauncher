@@ -18,7 +18,7 @@ app: PublicClientApplication
 
 def init():
     global app
-    ids = util.read_json_file("ids.json")
+    ids = util.read_json_file(util.get_resource_path("ids.json"))
 
     app = msal.PublicClientApplication(
         ids["CLIENT_ID"],

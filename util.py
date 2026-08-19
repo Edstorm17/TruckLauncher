@@ -18,6 +18,16 @@ import unicodedata
 
 _JAVA_MANIFEST_URL = "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json"
 
+def get_resource_path(rel_path: Path | str):
+    if isinstance(rel_path, str):
+        rel_path = Path(rel_path)
+    try:
+        base_path = Path(sys._MEIPASS)
+    except Exception:
+        base_path = Path(".").resolve()
+
+    return base_path / rel_path
+
 def read_json_file(filename: str):
     with open(filename, 'r') as f:
         return json.load(f)

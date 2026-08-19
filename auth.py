@@ -2,6 +2,8 @@ import requests
 import jwt
 
 import mslogin
+import util
+
 
 def authorise_for_minecraft():
     access_token = mslogin.ms_signin()
@@ -118,7 +120,7 @@ def fetch_profile(mc_token) -> dict:
         raise Exception("Failed to fetch profile", response.status_code)
 
 def verify_signature(jwt_token) -> list:
-    with open('public_key.txt', 'r', encoding='utf-8') as f:
+    with open(util.get_resource_path('public_key.txt'), 'r', encoding='utf-8') as f:
         mojang_public_key = f.read()
     payload = jwt.decode(jwt_token, mojang_public_key, algorithms=['RS256'], leeway=10)
     entitlements = [item.get("name") for item in payload.get("entitlements", [])]

@@ -10,7 +10,7 @@ import launcher
 import util
 
 root = None
-dropdown: ttk.Combobox | None = None
+dropdown: ttk.Combobox
 
 def begin():
     global root
@@ -32,7 +32,7 @@ def begin():
     dropdown = ttk.Combobox(frm, textvariable=selected_profile)
     dropdown.grid(column=0, row=1, padx=5, pady=5)
     refresh_dropdown_values()
-    ttk.Button(frm, text="Play", command=handle_play_button).grid(column=0, row=2, padx=5, pady=5, columnspan=2)
+    ttk.Button(frm, text="Launch", command=handle_play_button).grid(column=0, row=2, padx=5, pady=5, columnspan=2)
     ttk.Button(frm, text="Quit", command=root.destroy).grid(column=0, row=3, padx=5, pady=5, columnspan=2)
     ttk.Button(frm, text="Add", command=create_add_window).grid(column=1, row=1, padx=5, pady=5)
     root.mainloop()

@@ -122,8 +122,7 @@ def get_arguments(
                     arg_list.append(v)
     return arg_list
 
-def launch(launch_profile: dict, username: str, uuid: str, access_token: str, mc_dir: Path = util.get_minecraft_path()):
-    print("Launching Minecraft...")
+def get_command(launch_profile: dict, username: str, uuid: str, access_token: str, mc_dir: Path = util.get_minecraft_path()) -> list[str]:
     version = launch_profile["version_id"]
     if not (mc_dir / "versions" / version).is_dir():
         raise Exception(f"Version not found")
@@ -166,5 +165,13 @@ def launch(launch_profile: dict, username: str, uuid: str, access_token: str, mc
         command_args = command_args + get_arguments_string(client_json, mc_dir, natives_dir, class_path, username, uuid, access_token, game_dir)
     else:
         command_args = command_args + get_arguments(client_json["arguments"]["game"], client_json, mc_dir, natives_dir, class_path, username, uuid, access_token, game_dir)
+
+    return command_args
+
+
+def launch(launch_profile: dict, username: str, uuid: str, access_token: str, mc_dir: Path = util.get_minecraft_path()):
+    print("Launching Minecraft...")
+    command_args = get_command(launch_profile, username, uuid, access_token, mc_dir)
+    game_dir = mc_dir / "tlauncher" / launch_profile["profile_id"]
 
     subprocess.run(command_args, cwd=game_dir)

@@ -5,7 +5,7 @@ import mslogin
 import ui
 
 def main():
-    ui_thread = threading.Thread(target=ui.begin)
+    ui_thread = threading.Thread(target=ui.create_main_window)
     ui_thread.start()
 
     mslogin.init()
@@ -18,8 +18,9 @@ def main():
     config.USERNAME = mc_profile["name"]
     config.UUID = mc_profile["id"]
     print('Username:', config.USERNAME)
-    print('UUID:', config.UUID)
+    print('UUID:', config.UUID) 
 
+    ui.destroy_signin_window()
     ui_thread.join()
 
 if __name__ == '__main__':

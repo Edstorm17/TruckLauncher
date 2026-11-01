@@ -8,20 +8,33 @@ import config
 import installer
 import launcher
 import util
+from util import LaunchProfile
 
 root = None
 dropdown: ttk.Combobox
 
-def begin():
+def create_main_window():
     global root
     global dropdown
 
-    def handle_play_button():
+    def get_profile() -> LaunchProfile | None:
         profile = util.get_launch_profile_by_name(selected_profile.get())
         if profile is None:
             messagebox.showerror(title="Error", message="Launch profile not found")
+            return None
+        return profile
+
+    def handle_play_button():
+        profile = get_profile()
+        if profile is None:
             return
         threading.Thread(target=install_and_launch, args=[profile]).start()
+
+    def open_profile_directory():
+        profile = get_profile()
+        if profile is None:
+            return
+        util.open_file_explorer(profile.game_dir())
 
     root = Tk()
     root.title(config.LAUNCHER_NAME)
@@ -32,14 +45,33 @@ def begin():
     dropdown = ttk.Combobox(frm, textvariable=selected_profile)
     dropdown.grid(column=0, row=1, padx=5, pady=5)
     refresh_dropdown_values()
-    ttk.Button(frm, text="Launch", command=handle_play_button).grid(column=0, row=2, padx=5, pady=5, columnspan=2)
-    ttk.Button(frm, text="Quit", command=root.destroy).grid(column=0, row=3, padx=5, pady=5, columnspan=2)
+    ttk.Button(frm, text="Launch", command=handle_play_button).grid(column=0, row=3, padx=5, pady=5, columnspan=2)
+    ttk.Button(frm, text="Quit", command=root.destroy).grid(column=0, row=4, padx=5, pady=5, columnspan=2) # TODO: change action to better handle shutdown
     ttk.Button(frm, text="Add", command=create_add_window).grid(column=1, row=1, padx=5, pady=5)
+    ttk.Button(frm, text="Open game directory...", command=open_profile_directory).grid(column=0, row=2, padx=5, pady=5, columnspan=2)
+    create_signin_window()
+
     root.mainloop()
+
+signin_window: Toplevel | None = None
+def create_signin_window():
+    global signin_window
+    signin_window = Toplevel(root)
+    signin_window.title("Sign In")
+    ttk.Label(signin_window, text="Signin in...").pack()
+    signin_window.lift()
+    signin_window.mainloop()
+
+
+def destroy_signin_window():
+    global signin_window
+    if signin_window is not None:
+        signin_window.destroy()
+    root.lift()
 
 def refresh_dropdown_values():
     if dropdown:
-        dropdown['values'] = [v['profile_name'] for v in sorted(util.get_launch_profiles(), key=lambda v: v['last_use_time'], reverse=True)]
+        dropdown['values'] = [v.profile_name for v in sorted(util.get_launch_profiles(), key=lambda v: v.last_use_time, reverse=True)]
         if len(dropdown['values']) > 0:
             dropdown.current(0)
 
@@ -64,8 +96,7 @@ def create_add_window():
         tab = LoaderTab(tabs, padding=20)
         tabs.add(tab, text=tab_name)
         dropdowns: list[ttk.Combobox] = []
-        for i in range(len(fields)):
-            field = fields[i]
+        for i, field in enumerate(fields):
             ttk.Label(tab, text=field.get("name", "")).grid(column=0, row=i, padx=5, pady=5)
             values = field.get("values", [])
             field_dropdown = ttk.Combobox(tab, values=values)
@@ -122,8 +153,8 @@ def show_success_message(message: str):
 def show_error_message(message: str):
     messagebox.showerror("Error", message)
 
-def install_and_launch(profile: dict):
+def install_and_launch(profile: LaunchProfile):
     if config.USERNAME is None or config.UUID is None or config.TOKEN is None:
         return
-    installer.install(profile["version_id"])
+    installer.install(profile.version_id)
     launcher.launch(profile, config.USERNAME, config.UUID, config.TOKEN)

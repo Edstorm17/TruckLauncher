@@ -5,6 +5,7 @@ import subprocess
 
 import config
 import util
+from util import LaunchProfile
 
 def get_classpath(lib, mc_dir: Path):
     cp: list = []
@@ -122,8 +123,8 @@ def get_arguments(
                     arg_list.append(v)
     return arg_list
 
-def get_command(launch_profile: dict, username: str, uuid: str, access_token: str, mc_dir: Path = util.get_minecraft_path()) -> list[str]:
-    version = launch_profile["version_id"]
+def get_command(launch_profile: LaunchProfile, username: str, uuid: str, access_token: str, mc_dir: Path = util.get_minecraft_path()) -> list[str]:
+    version = launch_profile.version_id
     if not (mc_dir / "versions" / version).is_dir():
         raise Exception(f"Version not found")
 
@@ -135,7 +136,7 @@ def get_command(launch_profile: dict, username: str, uuid: str, access_token: st
 
     class_path = get_classpath(client_json, mc_dir)
     natives_dir = mc_dir / "versions" / client_json["id"] / "natives"
-    game_dir = mc_dir / "tlauncher" / launch_profile["profile_id"]
+    game_dir = mc_dir / "tlauncher" / launch_profile.profile_id
 
     command_args: list[str] = []
     if "javaVersion" in client_json:
@@ -169,9 +170,9 @@ def get_command(launch_profile: dict, username: str, uuid: str, access_token: st
     return command_args
 
 
-def launch(launch_profile: dict, username: str, uuid: str, access_token: str, mc_dir: Path = util.get_minecraft_path()):
+def launch(launch_profile: LaunchProfile, username: str, uuid: str, access_token: str, mc_dir: Path = util.get_minecraft_path()):
     print("Launching Minecraft...")
     command_args = get_command(launch_profile, username, uuid, access_token, mc_dir)
-    game_dir = mc_dir / "tlauncher" / launch_profile["profile_id"]
-
+    game_dir = launch_profile.game_dir()
+    game_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(command_args, cwd=game_dir)

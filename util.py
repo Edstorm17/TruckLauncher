@@ -1,7 +1,9 @@
 import io
 import lzma
+import os
 import re
 import stat
+import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -12,11 +14,30 @@ import shutil
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
+from typing import Any
 
 import requests
 import unicodedata
 
 _JAVA_MANIFEST_URL = "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json"
+
+class LaunchProfile:
+    def __init__(self, launch_profile: dict[str, Any]):
+        self.profile_name = launch_profile["profile_name"]
+        self.profile_id = launch_profile["profile_id"]
+        self.version_id = launch_profile["version_id"]
+        self.last_use_time = launch_profile["last_use_time"]
+
+    def game_dir(self) -> Path:
+        return get_minecraft_path() / "tlauncher" / self.profile_id
+
+    def json(self) -> dict[str, Any]:
+        return {
+            "profile_name": self.profile_name,
+            "profile_id": self.profile_id,
+            "version_id": self.version_id,
+            "last_use_time": self.last_use_time,
+        }
 
 def get_resource_path(rel_path: Path | str):
     if isinstance(rel_path, str):
@@ -349,18 +370,21 @@ def get_installed_versions(mc_dir: Path = get_minecraft_path()) -> list:
         versions.append({"id": client_json["id"], "type": client_json["type"], "release_time": release_time})
     return versions
 
-def get_launch_profiles(mc_dir: Path = get_minecraft_path()) -> list:
+def get_launch_profiles(mc_dir: Path = get_minecraft_path()) -> list[LaunchProfile]:
+    return [LaunchProfile(p) for p in get_launch_profiles_json(mc_dir)]
+
+def get_launch_profiles_json(mc_dir: Path = get_minecraft_path()) -> list[dict[str, Any]]:
     path = mc_dir / "tlauncher" / "launch_profiles.json"
     if not path.is_file():
         return []
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
-def get_launch_profile_by_name(name: str) -> dict | None:
-    return next((profile for profile in get_launch_profiles() if profile.get("profile_name") == name), None)
+def get_launch_profile_by_name(name: str) -> LaunchProfile | None:
+    return next((profile for profile in get_launch_profiles() if profile.profile_name == name), None)
 
 def add_launch_profile(name: str, version_id: str, mc_dir: Path = get_minecraft_path()):
-    profiles = get_launch_profiles(mc_dir)
+    profiles = get_launch_profiles_json(mc_dir)
 
     profile_id = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
     profile_id = profile_id.lower()
@@ -398,3 +422,11 @@ def get_os_version() -> str:
         return ""
     else:
         return platform.uname().release
+
+def open_file_explorer(path: Path):
+    if platform.system() == "Windows":
+        os.startfile(path)
+    elif platform.system() == "Darwin":
+        subprocess.Popen(["open", path])
+    else:
+        subprocess.Popen(["xdg-open", path])

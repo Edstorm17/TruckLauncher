@@ -350,6 +350,21 @@ def get_forge_versions() -> dict[str, list[str]]:
         versions_dict[game_ver] = versions_dict.get(game_ver, []) + [loader_ver]
     return versions_dict
 
+def extract_fabric_version(string: str) -> tuple[str, str]:
+    if match := re.search(r"fabric-loader-(?P<loader>[\d.]+)-(?P<mc>[\d.]+)", string):
+        group_dict = match.groupdict()
+        return group_dict["loader"], group_dict["mc"]
+    raise Exception("Invalid fabric version string", string)
+
+def extract_forge_version(string: str) -> tuple[str, str]:
+    if match := re.search(r"(?P<mc>[\d.]+)-forge-(?P<forge>[\d.]+)", string):
+        group_dict = match.groupdict()
+        return group_dict["forge"], group_dict["mc"]
+    elif match := re.search(r"[\d.]+-forge(?P<mc>[\d.]+)-(?P<forge>[\d.]+)", string):
+        group_dict = match.groupdict()
+        return group_dict["forge"], group_dict["mc"]
+    raise Exception("Invalid forge version string", string)
+
 def sort_versions(versions: list[str]) -> list[str]:
     return sorted(versions, key=lambda x: [int(i) for i in x.split("-")[0].split("_")[0].split(".")], reverse=True)
 
@@ -380,6 +395,16 @@ def get_launch_profiles_json(mc_dir: Path = get_minecraft_path()) -> list[dict[s
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
 
+def set_launch_profiles_json(launch_profiles, mc_dir: Path = get_minecraft_path()):
+    path = mc_dir / "tlauncher" / "launch_profiles.json"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except FileExistsError:
+        pass
+
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(launch_profiles, f, indent=4)
+
 def get_launch_profile_by_name(name: str) -> LaunchProfile | None:
     return next((profile for profile in get_launch_profiles() if profile.profile_name == name), None)
 
@@ -403,14 +428,7 @@ def add_launch_profile(name: str, version_id: str, settings_source: LaunchProfil
         "last_use_time": datetime.now().isoformat()
     })
 
-    path = mc_dir / "tlauncher" / "launch_profiles.json"
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-    except FileExistsError:
-        pass
-
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(profiles, f, indent=4)
+    set_launch_profiles_json(profiles, mc_dir)
 
     if settings_source:
         source_path = mc_dir / "tlauncher" / settings_source.profile_id / "options.txt"
@@ -424,6 +442,21 @@ def add_launch_profile(name: str, version_id: str, settings_source: LaunchProfil
         shutil.copy(source_path, dest_path)
 
     return True
+
+def edit_launch_profile(profile_id: str, name: str, version_id: str, mc_dir: Path = get_minecraft_path()):
+    profiles = get_launch_profiles_json(mc_dir)
+
+    profile = next((profile for profile in profiles if profile.get("profile_id") == profile_id), None)
+    if not profile:
+        return False
+
+    profile["profile_name"] = name
+    profile["version_id"] = version_id
+
+    set_launch_profiles_json(profiles, mc_dir)
+
+    return True
+
 
 def get_os_version() -> str:
     if platform.system() == "Windows":

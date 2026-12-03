@@ -434,7 +434,9 @@ def get_os_version() -> str:
     else:
         return platform.uname().release
 
-def open_file_explorer(path: Path):
+def open_file_explorer(path: Path, create_if_not_exists=False):
+    if create_if_not_exists:
+        path.mkdir(parents=True, exist_ok=True)
     if platform.system() == "Windows":
         os.startfile(path)
     elif platform.system() == "Darwin":

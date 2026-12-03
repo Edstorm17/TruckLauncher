@@ -34,7 +34,7 @@ def create_main_window():
         profile = get_profile()
         if profile is None:
             return
-        util.open_file_explorer(profile.game_dir())
+        util.open_file_explorer(profile.game_dir(), True)
 
     root = Tk()
     root.title(config.LAUNCHER_NAME)

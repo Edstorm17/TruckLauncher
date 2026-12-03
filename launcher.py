@@ -7,6 +7,11 @@ import config
 import util
 from util import LaunchProfile
 
+FORCE_NVIDIA_CARD = {
+    "__NV_PRIME_RENDER_OFFLOAD": "1",
+    "__GLX_VENDOR_LIBRARY_NAME": "nvidia"
+}
+
 def get_classpath(lib, mc_dir: Path):
     cp: list = []
 
@@ -175,4 +180,4 @@ def launch(launch_profile: LaunchProfile, username: str, uuid: str, access_token
     command_args = get_command(launch_profile, username, uuid, access_token, mc_dir)
     game_dir = launch_profile.game_dir()
     game_dir.mkdir(parents=True, exist_ok=True)
-    subprocess.run(command_args, cwd=game_dir)
+    subprocess.run(command_args, cwd=game_dir, env=os.environ | FORCE_NVIDIA_CARD)

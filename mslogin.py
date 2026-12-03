@@ -5,7 +5,9 @@ from msal_extensions import (
     FilePersistenceWithDataProtection,
     KeychainPersistence,
     LibsecretPersistence,
-    PersistedTokenCache
+    build_encrypted_persistence,
+    PersistedTokenCache,
+    FilePersistence
 )
 
 import config
@@ -27,22 +29,11 @@ def init():
     )
 
 def get_encrypted_cache():
-    if platform.system() == 'Windows':
-        persistence = FilePersistenceWithDataProtection(cache_path)
-    elif platform.system() == 'Darwin':
-        persistence = KeychainPersistence(
-            cache_path,
-            service_name=config.LAUNCHER_ID,
-            account_name=config.LAUNCHER_ID + '-ms-token'
-        )
-    elif platform.system() == 'Linux':
-        persistence = LibsecretPersistence(
-            cache_path,
-            schema_name='me.edstorm17.trucklauncher',
-            attributes={"application": config.LAUNCHER_ID}
-        )
-    else:
-        raise Exception('Unsupported platform')
+    try:
+        persistence = build_encrypted_persistence(cache_path)
+    except Exception:
+        print("Could not find encryption service. Resolving to plain-text.")
+        persistence = FilePersistence(cache_path)
 
     return PersistedTokenCache(persistence)
 
@@ -57,7 +48,7 @@ def ms_signin() -> str:
         result = app.acquire_token_interactive(
             scopes=SCOPES,
             prompt='select_account',
-            port=80
+            port=0
         )
 
     if 'access_token' in result:

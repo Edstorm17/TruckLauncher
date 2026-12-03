@@ -383,7 +383,7 @@ def get_launch_profiles_json(mc_dir: Path = get_minecraft_path()) -> list[dict[s
 def get_launch_profile_by_name(name: str) -> LaunchProfile | None:
     return next((profile for profile in get_launch_profiles() if profile.profile_name == name), None)
 
-def add_launch_profile(name: str, version_id: str, mc_dir: Path = get_minecraft_path()):
+def add_launch_profile(name: str, version_id: str, settings_source: LaunchProfile | None = None, mc_dir: Path = get_minecraft_path()):
     profiles = get_launch_profiles_json(mc_dir)
 
     profile_id = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
@@ -411,6 +411,17 @@ def add_launch_profile(name: str, version_id: str, mc_dir: Path = get_minecraft_
 
     with open(path, "w", encoding="utf-8") as f:
         json.dump(profiles, f, indent=4)
+
+    if settings_source:
+        source_path = mc_dir / "tlauncher" / settings_source.profile_id / "options.txt"
+        if not source_path.is_file():
+            print("Could not find settings to import from at ", source_path)
+            return True
+
+        dest_path =  mc_dir / "tlauncher" / profile_id / "options.txt"
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+
+        shutil.copy(source_path, dest_path)
 
     return True
 

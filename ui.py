@@ -82,7 +82,12 @@ def create_add_window():
     name_entry = ttk.Entry(add_window, width=20)
     name_entry.grid(column=1, row=0, padx=5, pady=5)
     tabs = ttk.Notebook(add_window)
-    tabs.grid(row=1, column=0, columnspan=2, padx=5, pady=5)
+    tabs.grid(row=2, column=0, columnspan=2, padx=5, pady=5)
+
+    ttk.Label(add_window, text="Import settings from: ").grid(row=1, column=0, padx=5, pady=5)
+    import_settings = ttk.Combobox(add_window, values=["Don't import"] + [p.profile_name for p in util.get_launch_profiles()])
+    import_settings.grid(row=1, column=1, padx=5, pady=5)
+    import_settings.current(0)
 
     class LoaderTab(ttk.Frame):
         install_command: Callable[[], str]
@@ -137,14 +142,15 @@ def create_add_window():
 
         active_tab: LoaderTab = tabs.nametowidget(tabs.select())
         version_id = active_tab.install_command()
-        if not util.add_launch_profile(profile_name, version_id):
+        import_settings_from = util.get_launch_profile_by_name(import_settings.get())
+        if not util.add_launch_profile(profile_name, version_id, import_settings_from):
             show_error_message("Profile with same name already exists")
 
         add_window.destroy()
         refresh_dropdown_values()
         show_success_message("Installed successfully")
 
-    ttk.Button(add_window, text="Install", command=handle_install_button_click).grid(row=2, column=0, columnspan=2, padx=5, pady=5)
+    ttk.Button(add_window, text="Install", command=handle_install_button_click).grid(row=3, column=0, columnspan=2, padx=5, pady=5)
     add_window.mainloop()
 
 def show_success_message(message: str):

@@ -327,27 +327,45 @@ def inherit_json(original_json: dict, mc_dir: Path) -> dict:
 
     return new_json
 
+CACHE: dict = {}
+
 def get_vanilla_versions_list() -> list:
-    versions_json = requests.get("https://launchermeta.mojang.com/mc/game/version_manifest_v2.json").json()
+    if "vanilla_versions" in CACHE:
+        versions_json = CACHE["vanilla_versions"]
+    else:
+        versions_json = requests.get("https://launchermeta.mojang.com/mc/game/version_manifest_v2.json").json()
+        CACHE["vanilla_versions"] = versions_json
     return versions_json["versions"]
 
 def get_fabric_versions_list() -> list:
-    versions_json = requests.get("https://meta.fabricmc.net/v2/versions/game").json()
+    if "fabric_versions" in CACHE:
+        versions_json = CACHE["fabric_versions"]
+    else:
+        versions_json = requests.get("https://meta.fabricmc.net/v2/versions/game").json()
+        CACHE["fabric_versions"] = versions_json
     return versions_json
 
 def get_fabric_loader_list() -> list:
-    loaders_json = requests.get("https://meta.fabricmc.net/v2/versions/loader").json()
+    if "fabric_loaders" in CACHE:
+        loaders_json = CACHE["fabric_loaders"]
+    else:
+        loaders_json = requests.get("https://meta.fabricmc.net/v2/versions/loader").json()
+        CACHE["fabric_loaders"] = loaders_json
     return loaders_json
 
 def get_forge_versions() -> dict[str, list[str]]:
-    versions_xml = ET.fromstring(requests.get("https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml").text)
-    versions = [v.text for v in versions_xml.findall(".//version")]
-    versions_dict = {}
-    for version in versions:
-        parts = version.split("-")
-        game_ver = parts[0]
-        loader_ver = "-".join(parts[1:])
-        versions_dict[game_ver] = versions_dict.get(game_ver, []) + [loader_ver]
+    if "forge_versions" in CACHE:
+        versions_dict = CACHE["forge_versions"]
+    else:
+        versions_xml = ET.fromstring(requests.get("https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml").text)
+        versions = [v.text for v in versions_xml.findall(".//version")]
+        versions_dict = {}
+        for version in versions:
+            parts = version.split("-")
+            game_ver = parts[0]
+            loader_ver = "-".join(parts[1:])
+            versions_dict[game_ver] = versions_dict.get(game_ver, []) + [loader_ver]
+        CACHE["forge_versions"] = versions_dict
     return versions_dict
 
 def extract_fabric_version(string: str) -> tuple[str, str]:
@@ -457,6 +475,17 @@ def edit_launch_profile(profile_id: str, name: str, version_id: str, mc_dir: Pat
 
     return True
 
+def delete_launch_profile(profile_id: str, mc_dir: Path = get_minecraft_path()):
+    profiles = get_launch_profiles_json(mc_dir)
+
+    profile = next((profile for profile in profiles if profile.get("profile_id") == profile_id), None)
+    if not profile:
+        return False
+
+    profiles.remove(profile)
+    set_launch_profiles_json(profiles, mc_dir)
+
+    return True
 
 def get_os_version() -> str:
     if platform.system() == "Windows":

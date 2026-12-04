@@ -3,6 +3,7 @@ from functools import partial
 from tkinter import *
 from tkinter import ttk, messagebox
 from typing import TypedDict, Callable
+import tkinter as tk
 
 import config
 import installer
@@ -55,10 +56,14 @@ signin_window: Toplevel | None = None
 def create_signin_window():
     global signin_window
     signin_window = Toplevel(root)
-    signin_window.title("Sign In")
-    ttk.Label(signin_window, text="Signin in...").pack()
-    signin_window.lift()
-    signin_window.mainloop()
+    signin_window.title("Sign in")
+    signin_window.attributes("-topmost", True)
+
+    frame = tk.Frame(signin_window, bd=1)
+    frame.pack()
+
+    tk.Label(frame, text="Signing in...").pack()
+    signin_window.update()
 
 
 def destroy_signin_window():
@@ -74,12 +79,14 @@ def refresh_dropdown_values():
             dropdown.current(0)
 
 def create_edit_window(profile: LaunchProfile | None = None):
-    add_window = Toplevel(root)
-    add_window.title("Edit Installation" if profile else "Add Installation")
-    ttk.Label(add_window, text="Profile name:").grid(column=0, row=0, padx=5, pady=5)
-    name_entry = ttk.Entry(add_window, width=20)
+    edit_window = Toplevel(root)
+    edit_window.title("Edit Installation" if profile else "Add Installation")
+    for col in range(2):
+        edit_window.columnconfigure(col, weight=1, uniform="equal_cols")
+    ttk.Label(edit_window, text="Profile name:").grid(column=0, row=0, padx=5, pady=5)
+    name_entry = ttk.Entry(edit_window, width=20)
     name_entry.grid(column=1, row=0, padx=5, pady=5)
-    tabs = ttk.Notebook(add_window)
+    tabs = ttk.Notebook(edit_window)
     tabs.grid(row=2, column=0, columnspan=2, padx=5, pady=5)
 
     def open_profile_directory():
@@ -88,12 +95,12 @@ def create_edit_window(profile: LaunchProfile | None = None):
         util.open_file_explorer(profile.game_dir(), True)
 
     if not profile:
-        ttk.Label(add_window, text="Import settings from: ").grid(row=1, column=0, padx=5, pady=5)
-        import_settings = ttk.Combobox(add_window, values=["Don't import"] + [p.profile_name for p in util.get_launch_profiles()])
+        ttk.Label(edit_window, text="Import settings from: ").grid(row=1, column=0, padx=5, pady=5)
+        import_settings = ttk.Combobox(edit_window, values=["Don't import"] + [p.profile_name for p in util.get_launch_profiles()])
         import_settings.grid(row=1, column=1, padx=5, pady=5)
         import_settings.current(0)
     else:
-        ttk.Button(add_window, text="Open game directory...", command=open_profile_directory).grid(column=0, row=1, padx=5, pady=5, columnspan=2)
+        ttk.Button(edit_window, text="Open game directory...", command=open_profile_directory).grid(column=0, row=1, padx=5, pady=5, columnspan=2)
 
     class LoaderTab(ttk.Frame):
         install_command: Callable[[], str]
@@ -154,8 +161,9 @@ def create_edit_window(profile: LaunchProfile | None = None):
         import_settings_from = util.get_launch_profile_by_name(import_settings.get())
         if not util.add_launch_profile(profile_name, version_id, import_settings_from):
             show_error_message("Profile with same name already exists")
+            return
 
-        add_window.destroy()
+        edit_window.destroy()
         refresh_dropdown_values()
         show_success_message("Installed successfully")
 
@@ -170,10 +178,24 @@ def create_edit_window(profile: LaunchProfile | None = None):
 
         if not util.edit_launch_profile(profile.profile_id, profile_name, version_id):
             show_error_message("Could not find specified profile")
+            return
 
-        add_window.destroy()
+        edit_window.destroy()
         refresh_dropdown_values()
         show_success_message("Saved successfully")
+
+    def handle_delete_button_click():
+        delete = messagebox.askyesno("Delete", "Are you sure you want to delete this profile?", parent=edit_window)
+        if not delete:
+            return
+
+        if not util.delete_launch_profile(profile.profile_id):
+            show_error_message("Could not find specified profile")
+            return
+
+        edit_window.destroy()
+        refresh_dropdown_values()
+        show_success_message("Deleted successfully")
 
     if profile:
         name_entry.insert(0, profile.profile_name)
@@ -192,10 +214,11 @@ def create_edit_window(profile: LaunchProfile | None = None):
             vanilla_tab.nametowidget("mc_ver").set(profile.version_id)
 
     if profile:
-        ttk.Button(add_window, text="Save", command=handle_save_button_click).grid(row=3, column=0, columnspan=2, padx=5, pady=5)
+        ttk.Button(edit_window, text="Delete", command=handle_delete_button_click).grid(row=3, column=0, padx=5, pady=5)
+        ttk.Button(edit_window, text="Save", command=handle_save_button_click).grid(row=3, column=1, padx=5, pady=5)
     else:
-        ttk.Button(add_window, text="Install", command=handle_install_button_click).grid(row=3, column=0, columnspan=2, padx=5, pady=5)
-    add_window.mainloop()
+        ttk.Button(edit_window, text="Install", command=handle_install_button_click).grid(row=3, column=0, columnspan=2, padx=5, pady=5)
+    edit_window.mainloop()
 
 def show_success_message(message: str):
     messagebox.showinfo("Success", message)
